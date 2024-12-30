@@ -1,6 +1,6 @@
 from aiogram import types
 from aiogram.dispatcher import FSMContext
-from aiogram.types import ContentType
+from aiogram.types import ContentType, ParseMode
 
 from keyboards.admin_keyboards import *
 from admin.texts import admin_panel_text, admin_main_menu_text
@@ -24,7 +24,9 @@ async def admin_panel(callback_query: types.CallbackQuery):
 # Обработчик для кнопки "Назад" в админ-панель
 @dp.callback_query_handler(lambda c: c.data == "back_to_admin_menu")
 async def back_to_admin_menu(callback_query: types.CallbackQuery):
-    await callback_query.message.edit_text(admin_main_menu_text, reply_markup=admin_menu, parse_mode="HTML")
+    await callback_query.message.edit_text(
+        admin_main_menu_text, reply_markup=admin_menu, parse_mode="HTML"
+    )
 
 
 # Обработчик для кнопки "Информация о пользователе"
@@ -32,7 +34,8 @@ async def back_to_admin_menu(callback_query: types.CallbackQuery):
 async def user_info(callback_query: types.CallbackQuery):
     await callback_query.message.edit_text(
         "👤Информация о пользователе: выберите, как искать:",
-        reply_markup=user_info_menu
+        reply_markup=user_info_menu,
+        parse_mode="HTML"
     )
 
 
@@ -41,6 +44,7 @@ async def user_info(callback_query: types.CallbackQuery):
 async def find_user(callback_query: types.CallbackQuery):
     await callback_query.message.edit_text(
         "🔎Введите User ID или Username (без @):",
+        parse_mode="HTML"
     )
     await UserInfoStates.waiting_for_user_input.set()
 
@@ -55,12 +59,10 @@ async def search_user(message: types.Message, state: FSMContext):
             user_id = int(user_input)
             result = await fetch_user_data(user_id)
         else:
-            if user_input.startswith("@"):
-                user_input = user_input[1:]
+            if user_input.startswith("@"): user_input = user_input[1:]
             result = await fetch_user_data_by_username(user_input)
 
         if result:
-            # Получение данных о рейтинге и звании пользователя из таблицы user_ratings
             pool = await create_db_pool()
             async with pool.acquire() as connection:
                 user_rating_data = await connection.fetchrow(
@@ -76,7 +78,7 @@ async def search_user(message: types.Message, state: FSMContext):
                 title = "Без звания"
 
             user_info = (
-                f"👤Информация о пользователе:\n\n"
+                f"👤<b>Информация о пользователе</b>\n\n"
                 f"• <b>User ID:</b> {result.get('user_id', 'Не указан')}\n"
                 f"• <b>Username:</b> {result.get('username', 'Не указан')}\n"
                 f"• <b>Возраст:</b> {result.get('age', 'Не указан')}\n"
@@ -87,9 +89,9 @@ async def search_user(message: types.Message, state: FSMContext):
             )
             await message.reply(user_info, reply_markup=back_button, parse_mode="HTML")
         else:
-            await message.reply("❌Пользователь не найден", reply_markup=back_button)
+            await message.reply("❌Пользователь не найден", reply_markup=back_button, parse_mode="HTML")
     except Exception as e:
-        await message.reply("❌Произошла ошибка при поиске пользователя", reply_markup=back_button)
+        await message.reply("❌Произошла ошибка при поиске пользователя", reply_markup=back_button, parse_mode="HTML")
         print(f"Ошибка: {e}")
     finally:
         await state.finish()
@@ -98,7 +100,9 @@ async def search_user(message: types.Message, state: FSMContext):
 # Обработчик кнопки "Назад" в админ-панель
 @dp.callback_query_handler(lambda c: c.data == "back_to_admin_panel")
 async def back_to_admin_panel(callback_query: types.CallbackQuery):
-    await callback_query.message.edit_text(admin_panel_text, reply_markup=admin_panel_menu)
+    await callback_query.message.edit_text(
+        admin_panel_text, reply_markup=admin_panel_menu, parse_mode="HTML"
+    )
 
 
 # Обработчик кнопки "Рассылка"
@@ -106,7 +110,8 @@ async def back_to_admin_panel(callback_query: types.CallbackQuery):
 async def start_broadcast(callback_query: types.CallbackQuery):
     await callback_query.answer()
     await callback_query.message.answer(
-        "✉️Пожалуйста, отправьте текст, фото или видео, которое вы хотите разослать."
+        "✉️Пожалуйста, отправьте текст, фото или видео, которое вы хотите разослать.",
+        parse_mode="HTML"
     )
     await BroadcastState.waiting_for_post.set()
 
@@ -119,7 +124,7 @@ async def get_broadcast_post(message: types.Message, state: FSMContext):
         InlineKeyboardButton("📤Отправить", callback_data="confirm_broadcast"),
         InlineKeyboardButton("❌Отмена", callback_data="cancel_broadcast")
     )
-    await message.reply("✅Все верно?", reply_markup=markup)
+    await message.reply("✅Все верно?", reply_markup=markup, parse_mode="HTML")
     await BroadcastState.confirm_post.set()
 
 
@@ -128,7 +133,7 @@ async def get_broadcast_post(message: types.Message, state: FSMContext):
 async def cancel_broadcast(callback_query: types.CallbackQuery, state: FSMContext):
     await callback_query.answer("Рассылка отменена")
     await callback_query.message.edit_text(
-        admin_panel_text, reply_markup=admin_panel_menu
+        admin_panel_text, reply_markup=admin_panel_menu, parse_mode="HTML"
     )
     await state.finish()
 
@@ -140,7 +145,6 @@ async def confirm_and_send_broadcast(callback_query: types.CallbackQuery, state:
     data = await state.get_data()
     broadcast_message = data.get("broadcast_message")
 
-    # Получение всех user_id из базы данных
     pool = await create_db_pool()
     async with pool.acquire() as connection:
         rows = await connection.fetch("SELECT user_id FROM user_surveys")
@@ -148,20 +152,19 @@ async def confirm_and_send_broadcast(callback_query: types.CallbackQuery, state:
 
     user_ids = [row['user_id'] for row in rows]
 
-    # Отправка сообщения всем пользователям
     success_count = 0
     fail_count = 0
 
     for user_id in user_ids:
         try:
             if broadcast_message.text:
-                await bot.send_message(chat_id=user_id, text=broadcast_message.text)
+                await bot.send_message(chat_id=user_id, text=broadcast_message.text, parse_mode="HTML")
             elif broadcast_message.photo:
                 await bot.send_photo(chat_id=user_id, photo=broadcast_message.photo[-1].file_id,
-                                     caption=broadcast_message.caption)
+                                     caption=broadcast_message.caption, parse_mode="HTML")
             elif broadcast_message.video:
                 await bot.send_video(chat_id=user_id, video=broadcast_message.video.file_id,
-                                     caption=broadcast_message.caption)
+                                     caption=broadcast_message.caption, parse_mode="HTML")
             success_count += 1
         except Exception as e:
             print(f"Не удалось отправить сообщение пользователю {user_id}: {e}")
@@ -171,7 +174,8 @@ async def confirm_and_send_broadcast(callback_query: types.CallbackQuery, state:
         f"📢Рассылка завершена!\n\n"
         f"✅Успешно отправлено: {success_count}\n"
         f"❌Не удалось отправить: {fail_count}",
-        reply_markup=back_button
+        reply_markup=back_button,
+        parse_mode="HTML"
     )
     await state.finish()
 
@@ -213,7 +217,8 @@ async def show_statistics(callback_query: types.CallbackQuery):
         except Exception as e:
             await callback_query.message.edit_text(
                 "❌Произошла ошибка при получении статистики",
-                reply_markup=back_button
+                reply_markup=back_button,
+                parse_mode="HTML"
             )
             print(f"Ошибка: {e}")
 

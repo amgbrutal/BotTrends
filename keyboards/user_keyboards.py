@@ -14,7 +14,7 @@ main_menu.add(
     InlineKeyboardButton("🫂Личный кабинет", callback_data="personal_account"),
     InlineKeyboardButton("💹Курс криптовалюты", callback_data="crypto_rates"),
     InlineKeyboardButton("🏆Рейтинг", callback_data="rating"),
-    InlineKeyboardButton("📝SWOT-анализ", callback_data="swot_analysis")  # Добавленная кнопка
+    InlineKeyboardButton("📝SWOT-анализ", callback_data="swot_analysis")
 )
 
 rating_menu = InlineKeyboardMarkup(row_width=2, resize_keyboard=True)
