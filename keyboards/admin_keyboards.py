@@ -14,7 +14,7 @@ admin_menu.add(
     InlineKeyboardButton("🫂Личный кабинет", callback_data="personal_account"),
     InlineKeyboardButton("💹Курс криптовалюты", callback_data="crypto_rates"),
     InlineKeyboardButton("🏆Рейтинг", callback_data="rating"),
-    InlineKeyboardButton("📝SWOT-анализ", callback_data="swot_analysis"),  # Добавленная кнопка
+    InlineKeyboardButton("📝SWOT-анализ", callback_data="swot_analysis"),  
     InlineKeyboardButton("⚙️Администрирование", callback_data="admin_panel")
 )
 
